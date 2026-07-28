@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyGPU — GPU Cluster Manager</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0b0d11;
+      --surface: #14171d;
+      --border: #262b33;
+      --text: #e1e4e8;
+      --dim: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --purple: #bc8cff;
+      --orange: #d29922;
+      --radius: 12px;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { font-family: 'JetBrains Mono', monospace; font-size: 0.9em; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+    nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 20px 24px; max-width: 1100px; margin: 0 auto;
+    }
+    nav .logo { font-size: 1.4rem; font-weight: 800; color: #fff; letter-spacing: -0.5px; }
+    nav .logo span { color: var(--accent); }
+    nav .links { display: flex; gap: 24px; align-items: center; }
+    nav .links a { color: var(--dim); font-size: 0.9rem; font-weight: 500; }
+    nav .links a:hover { color: var(--text); text-decoration: none; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 20px; border-radius: 8px; font-weight: 600;
+      font-size: 0.9rem; border: none; cursor: pointer; transition: all .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #4c96f0; text-decoration: none; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { border-color: var(--dim); text-decoration: none; }
+
+    header {
+      padding: 100px 0 80px; text-align: center;
+      background: radial-gradient(ellipse 600px 400px at 50% 0%, rgba(88,166,255,0.06), transparent);
+    }
+    header h1 {
+      font-size: 3.5rem; font-weight: 800; letter-spacing: -1.5px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    header p {
+      font-size: 1.2rem; color: var(--dim); max-width: 600px; margin: 20px auto 40px;
+    }
+    header .actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    .terminal-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      margin: 40px auto 0; max-width: 680px; overflow: hidden;
+    }
+    .terminal-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 16px; background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--border);
+    }
+    .terminal-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .terminal-header .dot.r { background: #ff5f57; }
+    .terminal-header .dot.y { background: #ffbd2e; }
+    .terminal-header .dot.g { background: #28c840; }
+    .terminal-header span { color: var(--dim); font-size: 0.8rem; margin-left: 8px; }
+    .terminal-body { padding: 20px; text-align: left; }
+    .terminal-body code { display: block; color: var(--green); margin-bottom: 6px; }
+    .terminal-body code .dim { color: var(--dim); }
+    .terminal-body code .accent { color: var(--accent); }
+    .terminal-body code .purple { color: var(--purple); }
+
+    section { padding: 80px 0; }
+    section h2 {
+      font-size: 2rem; font-weight: 700; margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+    section h2 + p { color: var(--dim); max-width: 600px; margin-bottom: 48px; font-size: 1.05rem; }
+
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .feature {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 28px; transition: border-color .15s;
+    }
+    .feature:hover { border-color: #3a404a; }
+    .feature .icon { font-size: 1.8rem; margin-bottom: 12px; }
+    .feature h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+    .feature p { color: var(--dim); font-size: 0.9rem; line-height: 1.7; }
+
+    .tabs { display: flex; gap: 2px; margin-bottom: 28px; }
+    .tab-btn {
+      padding: 10px 20px; background: var(--surface); border: 1px solid var(--border);
+      color: var(--dim); cursor: pointer; font-size: 0.85rem; font-weight: 500;
+      transition: all .15s;
+    }
+    .tab-btn:first-child { border-radius: 8px 0 0 8px; }
+    .tab-btn:last-child { border-radius: 0 8px 8px 0; }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .tab-pane pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 20px; overflow-x: auto; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem; line-height: 1.7; color: var(--green);
+    }
+    .tab-pane pre .dim { color: var(--dim); }
+    .tab-pane pre .accent { color: var(--accent); }
+
+    .cmd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px,1fr)); gap: 12px; }
+    .cmd-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px 20px; display: flex; align-items: center; gap: 14px; transition: border-color .15s;
+    }
+    .cmd-card:hover { border-color: #3a404a; }
+    .cmd-card code { font-size: 0.85rem; color: var(--accent); white-space: nowrap; }
+    .cmd-card small { color: var(--dim); font-size: 0.8rem; }
+
+    footer {
+      text-align: center; padding: 48px 24px; border-top: 1px solid var(--border);
+      color: var(--dim); font-size: 0.85rem;
+    }
+    footer a { color: var(--dim); }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 720px) {
+      header h1 { font-size: 2.2rem; }
+      nav .links a:not(.btn) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Poly<span>GPU</span></div>
+  <div class="links">
+    <a href="#features">Features</a>
+    <a href="#commands">CLI</a>
+    <a href="https://github.com/sxrems/polygpu-core">GitHub</a>
+    <a href="https://github.com/sxrems/polygpu-core/releases" class="btn btn-primary">Download</a>
+  </div>
+</nav>
+
+<header>
+  <div class="container">
+    <h1>GPU Cluster Manager</h1>
+    <p>Open-source orchestration for multi-GPU environments — scheduling, partitioning, power management, and workload orchestration from a single CLI and TUI.</p>
+    <div class="actions">
+      <a href="https://github.com/sxrems/polygpu-core/releases" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download v0.1.1
+      </a>
+      <a href="https://github.com/sxrems/polygpu-core" class="btn btn-outline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12 24 5.37 18.63 0 12 0z"/></svg>
+        Source Code
+      </a>
+    </div>
+
+    <div class="terminal-box">
+      <div class="terminal-header">
+        <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+        <span>polygpu tui</span>
+      </div>
+      <div class="terminal-body">
+        <code><span class="dim">$</span> polygpu gpu ls</code>
+        <code><span class="accent">GPU_0</span>  NVIDIA RTX 5080  16384 MB  <span class="purple">45°C</span></code>
+        <code><span class="accent">GPU_1</span>  NVIDIA RTX 4090  24576 MB  <span class="purple">52°C</span></code>
+        <code><span class="dim">$</span> polygpu daemon</code>
+        <code><span class="green">PolyGPU Runtime v0.1.0 ready</span></code>
+        <code><span class="dim">  gRPC: 127.0.0.1:50051  MCP: 127.0.0.1:50052  Dashboard: http://0.0.0.0:8080</span></code>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="container">
+    <h2>Built for GPU Infrastructure</h2>
+    <p>PolyGPU turns a set of GPUs into a programmable, scheduler-driven cluster with real-time observability.</p>
+    <div class="features">
+      <div class="feature">
+        <div class="icon">🧠</div>
+        <h3>Workload Orchestration</h3>
+        <p>Submit ML training jobs with automatic domain selection, VRAM-aware placement, and multi-step workflow DAGs.</p>
+      </div>
+      <div class="feature">
+        <div class="icon">📊</div>
+        <h3>Real-Time TUI</h3>
+        <p>Monitor GPUs, power metrics, memory allocation, partitions, and the scheduler queue — all from the terminal.</p>
+      </div>
+      <div class="feature">
+        <div class="icon">⚡</div>
+        <h3>Power Management</h3>
+        <p>Set power limits, clock speeds, fan curves, and boost behavior per GPU. Apply profiles: max-performance, power-saver, or balanced.</p>
+      </div>
+      <div class="feature">
+        <div class="icon">🔗</div>
+        <h3>GPU Partitioning</h3>
+        <p>Software-defined partitions with MIG support. Assign fractional GPUs to tenants with guaranteed VRAM isolation.</p>
+      </div>
+      <div class="feature">
+        <div class="icon">👥</div>
+        <h3>Multi-Tenant RBAC</h3>
+        <p>Role-based access control with per-tenant quotas for GPUs, VRAM, partitions, and workload count.</p>
+      </div>
+      <div class="feature">
+        <div class="icon">📡</div>
+        <h3>APIs & Integrations</h3>
+        <p>REST API, gRPC, MCP JSON-RPC server, Prometheus metrics — integrate PolyGPU into your existing observability stack.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="commands" style="background: var(--surface);">
+  <div class="container">
+    <h2>CLI Reference</h2>
+    <p>Every cluster operation is a single command away.</p>
+
+    <div class="tabs">
+      <div class="tab-btn active" onclick="switchTab(this,'tab-daemon')">Daemon</div>
+      <div class="tab-btn" onclick="switchTab(this,'tab-gpu')">GPU</div>
+      <div class="tab-btn" onclick="switchTab(this,'tab-workload')">Workloads</div>
+      <div class="tab-btn" onclick="switchTab(this,'tab-power')">Power</div>
+      <div class="tab-btn" onclick="switchTab(this,'tab-tenant')">Tenants</div>
+    </div>
+
+    <div id="tab-daemon" class="tab-pane active">
+      <pre><span class="dim"># Start the full runtime</span>
+polygpu daemon
+
+<span class="dim"># Start only the dashboard</span>
+polygpu dashboard --port 9090
+
+<span class="dim"># Start the MCP server</span>
+polygpu mcp --addr 0.0.0.0:50052</pre>
+    </div>
+    <div id="tab-gpu" class="tab-pane">
+      <pre><span class="dim"># List all GPUs</span>
+polygpu gpu ls
+
+<span class="dim"># Detailed GPU info</span>
+polygpu gpu info gpu_0
+
+<span class="dim"># JSON output</span>
+polygpu gpu ls --json</pre>
+    </div>
+    <div id="tab-workload" class="tab-pane">
+      <pre><span class="dim"># Submit a training job</span>
+polygpu workload submit --name train-1 --cmd "python train.py" --gpu-preference gpu_0
+
+<span class="dim"># List workloads</span>
+polygpu workload list
+
+<span class="dim"># Advance a workflow step</span>
+polygpu workload advance wl_1</pre>
+    </div>
+    <div id="tab-power" class="tab-pane">
+      <pre><span class="dim"># View power status</span>
+polygpu power status
+
+<span class="dim"># Set a power profile</span>
+polygpu power profile --gpu gpu_0 --profile max-performance
+
+<span class="dim"># Set power limit</span>
+polygpu power limit gpu_0 250</pre>
+    </div>
+    <div id="tab-tenant" class="tab-pane">
+      <pre><span class="dim"># Create a tenant</span>
+polygpu tenant create team-alpha
+
+<span class="dim"># Set quota</span>
+polygpu tenant quota team-alpha --gpus 4 --vram 32768
+
+<span class="dim"># Usage report</span>
+polygpu tenant usage team-alpha</pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="container">
+    <h2>Get Started in 30 Seconds</h2>
+    <p>Download, install, and discover your GPUs.</p>
+    <div class="cmd-grid">
+      <div class="cmd-card">
+        <span>1</span>
+        <div><code>polygpu gpu ls</code><br/><small>Discover available GPUs</small></div>
+      </div>
+      <div class="cmd-card">
+        <span>2</span>
+        <div><code>polygpu daemon</code><br/><small>Start the runtime</small></div>
+      </div>
+      <div class="cmd-card">
+        <span>3</span>
+        <div><code>polygpu tui</code><br/><small>Open the terminal UI</small></div>
+      </div>
+      <div class="cmd-card">
+        <span>4</span>
+        <div><code>polygpu --help</code><br/><small>Explore all commands</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>
+      <a href="https://github.com/sxrems/polygpu-core">GitHub</a> &middot;
+      <a href="https://github.com/sxrems/polygpu-core/releases">Releases</a> &middot;
+      <a href="https://github.com/sxrems/polygpu-core/issues">Issues</a>
+    </p>
+    <p style="margin-top: 8px;">PolyGPU &mdash; open-source GPU cluster management.</p>
+  </div>
+</footer>
+
+<script>
+function switchTab(btn, id) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+}
+</script>
+</body>
+</html>
